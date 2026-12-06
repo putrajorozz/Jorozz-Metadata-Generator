@@ -16,7 +16,8 @@ import {
   Key,
   AlertTriangle,
   RefreshCw,
-  Layers
+  Layers,
+  Archive
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useEffect, useMemo } from 'react';
@@ -81,6 +82,7 @@ interface MetadataPanelProps {
   downloadCSV: (images?: ImageData[]) => void;
   downloadAdobeStockCSV: (images?: ImageData[]) => void;
   downloadShutterstockCSV: (images?: ImageData[]) => void;
+  downloadAllCsvZip?: (images?: ImageData[]) => void;
   downloadWithMetadata: (images?: ImageData[]) => void;
   images: ImageData[];
   addToast: (message: string, type?: 'success' | 'error' | 'info') => void;
@@ -119,6 +121,7 @@ export function MetadataPanel({
   downloadCSV,
   downloadAdobeStockCSV,
   downloadShutterstockCSV,
+  downloadAllCsvZip,
   downloadWithMetadata,
   images,
   addToast,
@@ -443,6 +446,20 @@ export function MetadataPanel({
                       </div>
                     );
                   })}
+                  {downloadAllCsvZip && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveDownloadMenu(null);
+                        downloadAllCsvZip([selectedImage]);
+                      }}
+                      className="px-3 py-2 bg-indigo-600 text-white rounded-xl text-[11px] font-bold shadow-xs hover:bg-indigo-500 flex items-center gap-1.5 transition-all active:scale-95"
+                      title="Download 3 CSV sekaligus (Freepik, Adobe Stock, Shutterstock) dalam 1 ZIP"
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                      Semua CSV (.ZIP)
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

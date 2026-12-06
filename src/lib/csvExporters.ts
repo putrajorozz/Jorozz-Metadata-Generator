@@ -1,3 +1,4 @@
+import JSZip from 'jszip';
 import { ImageData } from '../types';
 import { cleanShutterstockText } from './metadataUtils';
 
@@ -8,8 +9,13 @@ export interface CsvExportOptions {
   aiModel?: string;
 }
 
-function triggerCsvDownload(csvContent: string, fileName: string) {
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+interface BuiltCsvResult {
+  csvContent: string;
+  fileName: string;
+  count: number;
+}
+
+function triggerBlobDownload(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);
@@ -20,18 +26,19 @@ function triggerCsvDownload(csvContent: string, fileName: string) {
   URL.revokeObjectURL(url);
 }
 
-/**
- * Freepik / Magnific CSV Export
- * Format: filename;title;tags;is_ai;ai_prompt;ai_model;people_count (semicolon-separated, without quotes)
- */
-export function exportFreepikCSV({
+function triggerCsvDownload(csvContent: string, fileName: string) {
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  triggerBlobDownload(blob, fileName);
+}
+
+export function buildFreepikCSVContent({
   images,
   exportExtension,
   isGenerativeAI = false,
   aiModel = ''
-}: CsvExportOptions): { count: number } {
+}: CsvExportOptions): BuiltCsvResult | null {
   const imagesToExport = images.filter(img => img.status === 'completed' && img.metadata);
-  if (imagesToExport.length === 0) return { count: 0 };
+  if (imagesToExport.length === 0) return null;
 
   const sanitizeCell = (value: string) =>
     value.replace(/[\r\n]+/g, ' ').replace(/;/g, ',').replace(/"/g, '').trim();
@@ -75,20 +82,15 @@ export function exportFreepikCSV({
       ? `freepik_${imagesToExport[0].file.name.split('.')[0]}.csv`
       : `freepik_bulk_${new Date().toISOString().split('T')[0]}.csv`;
 
-  triggerCsvDownload(csvContent, fileName);
-  return { count: imagesToExport.length };
+  return { csvContent, fileName, count: imagesToExport.length };
 }
 
-/**
- * Adobe Stock CSV Export
- * Format: Filename,Title,Keywords
- */
-export function exportAdobeStockCSV({
+export function buildAdobeStockCSVContent({
   images,
   exportExtension
-}: CsvExportOptions): { count: number } {
+}: CsvExportOptions): BuiltCsvResult | null {
   const imagesToExport = images.filter(img => img.status === 'completed' && img.metadata);
-  if (imagesToExport.length === 0) return { count: 0 };
+  if (imagesToExport.length === 0) return null;
 
   const headers = ['Filename', 'Title', 'Keywords'];
   const rows = imagesToExport.map(img => {
@@ -106,20 +108,15 @@ export function exportAdobeStockCSV({
       ? `adobestock_${imagesToExport[0].file.name.split('.')[0]}.csv`
       : `adobestock_bulk_${new Date().toISOString().split('T')[0]}.csv`;
 
-  triggerCsvDownload(csvContent, fileName);
-  return { count: imagesToExport.length };
+  return { csvContent, fileName, count: imagesToExport.length };
 }
 
-/**
- * Shutterstock CSV Export
- * Format: Filename,Description,Keywords,Categories,Editorial,Mature content,Illustration
- */
-export function exportShutterstockCSV({
+export function buildShutterstockCSVContent({
   images,
   exportExtension
-}: CsvExportOptions): { count: number } {
+}: CsvExportOptions): BuiltCsvResult | null {
   const imagesToExport = images.filter(img => img.status === 'completed' && img.metadata);
-  if (imagesToExport.length === 0) return { count: 0 };
+  if (imagesToExport.length === 0) return null;
 
   const headers = [
     'Filename',
@@ -158,6 +155,64 @@ export function exportShutterstockCSV({
       ? `shutterstock_${imagesToExport[0].file.name.split('.')[0]}.csv`
       : `shutterstock_bulk_${new Date().toISOString().split('T')[0]}.csv`;
 
-  triggerCsvDownload(csvContent, fileName);
+  return { csvContent, fileName, count: imagesToExport.length };
+}
+
+/**
+ * Freepik / Magnific CSV Export
+ * Format: filename;title;tags;is_ai;ai_prompt;ai_model;people_count (semicolon-separated, without quotes)
+ */
+export function exportFreepikCSV(options: CsvExportOptions): { count: number } {
+  const built = buildFreepikCSVContent(options);
+  if (!built) return { count: 0 };
+  triggerCsvDownload(built.csvContent, built.fileName);
+  return { count: built.count };
+}
+
+/**
+ * Adobe Stock CSV Export
+ * Format: Filename,Title,Keywords
+ */
+export function exportAdobeStockCSV(options: CsvExportOptions): { count: number } {
+  const built = buildAdobeStockCSVContent(options);
+  if (!built) return { count: 0 };
+  triggerCsvDownload(built.csvContent, built.fileName);
+  return { count: built.count };
+}
+
+/**
+ * Shutterstock CSV Export
+ * Format: Filename,Description,Keywords,Categories,Editorial,Mature content,Illustration
+ */
+export function exportShutterstockCSV(options: CsvExportOptions): { count: number } {
+  const built = buildShutterstockCSVContent(options);
+  if (!built) return { count: 0 };
+  triggerCsvDownload(built.csvContent, built.fileName);
+  return { count: built.count };
+}
+
+/**
+ * Bundle all 3 platform CSVs (Freepik, Adobe Stock, Shutterstock) into a single ZIP file
+ */
+export async function exportAllPlatformsCsvZip(options: CsvExportOptions): Promise<{ count: number }> {
+  const freepik = buildFreepikCSVContent(options);
+  const adobe = buildAdobeStockCSVContent(options);
+  const shutterstock = buildShutterstockCSVContent(options);
+
+  if (!freepik || !adobe || !shutterstock) return { count: 0 };
+
+  const zip = new JSZip();
+  zip.file(freepik.fileName, freepik.csvContent);
+  zip.file(adobe.fileName, adobe.csvContent);
+  zip.file(shutterstock.fileName, shutterstock.csvContent);
+
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  const imagesToExport = options.images.filter(img => img.status === 'completed' && img.metadata);
+  const zipFileName =
+    imagesToExport.length === 1
+      ? `microstock_csv_${imagesToExport[0].file.name.replace(/\.[^/.]+$/, '')}.zip`
+      : `microstock_csv_bundle_${new Date().toISOString().split('T')[0]}.zip`;
+
+  triggerBlobDownload(zipBlob, zipFileName);
   return { count: imagesToExport.length };
 }

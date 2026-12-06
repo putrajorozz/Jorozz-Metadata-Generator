@@ -52,7 +52,7 @@ import { FreepikDimensionCalculator } from './components/FreepikDimensionCalcula
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { InfoModal } from './components/InfoModal';
 import { categorizeApiError, maskApiKey } from './lib/errorDiagnostics';
-import { exportFreepikCSV, exportAdobeStockCSV, exportShutterstockCSV } from './lib/csvExporters';
+import { exportFreepikCSV, exportAdobeStockCSV, exportShutterstockCSV, exportAllPlatformsCsvZip } from './lib/csvExporters';
 import { useBatchGenerator } from './hooks/useBatchGenerator';
 
 // Import constants and types
@@ -1794,6 +1794,28 @@ export default function App() {
     }
   };
 
+  const downloadAllCsvZip = async (targetImages?: ImageData[]) => {
+    try {
+      const { count } = await exportAllPlatformsCsvZip({
+        images: targetImages || images,
+        exportExtension,
+        isGenerativeAI,
+        aiModel
+      });
+      if (count > 0) {
+        addToast(
+          count === 1
+            ? "Bundle ZIP (Freepik, Adobe Stock, Shutterstock) berhasil diunduh"
+            : `Bundle ZIP 3 CSV (${count} aset) berhasil diunduh`,
+          "success"
+        );
+      }
+    } catch (err) {
+      console.error("Failed to create CSV bundle ZIP:", err);
+      addToast("Gagal membuat file ZIP bundle CSV", "error");
+    }
+  };
+
   const downloadWithMetadata = async (targetImages?: ImageData[]) => {
     const imagesToExport = targetImages || images.filter(img => img.status === 'completed' && img.metadata);
     if (imagesToExport.length === 0) {
@@ -2309,6 +2331,7 @@ export default function App() {
                       downloadCSV={downloadCSV}
                       downloadAdobeStockCSV={downloadAdobeStockCSV}
                       downloadShutterstockCSV={downloadShutterstockCSV}
+                      downloadAllCsvZip={downloadAllCsvZip}
                       downloadWithMetadata={downloadWithMetadata}
                       activePlatform={activePlatform}
                       setActivePlatform={setActivePlatform}
@@ -2348,6 +2371,7 @@ export default function App() {
                       setAiModel={setAiModel}
                       downloadAdobeStockCSV={downloadAdobeStockCSV}
                       downloadShutterstockCSV={downloadShutterstockCSV}
+                      downloadAllCsvZip={downloadAllCsvZip}
                       downloadWithMetadata={downloadWithMetadata}
                       images={images}
                       addToast={addToast}

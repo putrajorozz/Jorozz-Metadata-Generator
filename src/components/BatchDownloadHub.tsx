@@ -2,7 +2,8 @@ import {
   Download, 
   FileText, 
   X, 
-  Sparkles 
+  Sparkles,
+  Archive
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useEffect } from 'react';
@@ -22,6 +23,7 @@ interface BatchDownloadHubProps {
   downloadCSV: (images?: ImageData[]) => void;
   downloadAdobeStockCSV: (images?: ImageData[]) => void;
   downloadShutterstockCSV: (images?: ImageData[]) => void;
+  downloadAllCsvZip: (images?: ImageData[]) => void;
   downloadWithMetadata: (images?: ImageData[]) => void;
   activePlatform: 'Freepik' | 'Adobe Stock' | 'Shutterstock' | 'Dreamstime' | null;
   setActivePlatform: (platform: 'Freepik' | 'Adobe Stock' | 'Shutterstock' | 'Dreamstime' | null) => void;
@@ -41,6 +43,7 @@ export function BatchDownloadHub({
   downloadCSV,
   downloadAdobeStockCSV,
   downloadShutterstockCSV,
+  downloadAllCsvZip,
   downloadWithMetadata,
   activePlatform,
   setActivePlatform,
@@ -233,6 +236,55 @@ export function BatchDownloadHub({
               })}
             </div>
             </div>
+
+            {/* 1-Click Bundle ZIP (Freepik + Adobe Stock + Shutterstock) */}
+            <div className="mt-3 pt-3 border-t border-slate-200/70 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">
+                  Bundle 3 CSV (ZIP)
+                </span>
+                <div className="flex items-center gap-1">
+                  {(['.eps', '.jpg', '.png', '.svg'] as const).map((ext) => (
+                    <button
+                      key={ext}
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => setExportExtension(ext)}
+                      className={cn(
+                        "px-1.5 py-0.5 rounded-md text-[9px] font-black border transition-all",
+                        exportExtension === ext
+                          ? "bg-indigo-600 border-indigo-600 text-white shadow-2xs"
+                          : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
+                      )}
+                    >
+                      {ext}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => {
+                  setActivePlatform(null);
+                  downloadAllCsvZip();
+                }}
+                className={cn(
+                  "w-full py-2.5 px-3 rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all",
+                  isBusy
+                    ? "bg-slate-200 text-slate-400 cursor-not-allowed"
+                    : "bg-indigo-600 text-white shadow-md shadow-indigo-100 hover:bg-indigo-500 active:scale-[.98]"
+                )}
+                id="btn-download-all-csv-zip"
+              >
+                <Archive className="w-3.5 h-3.5 shrink-0" />
+                <span>Download Semua CSV (.ZIP)</span>
+                <span className="text-[8px] font-bold opacity-80 normal-case">
+                  ({exportExtension})
+                </span>
+              </button>
+            </div>
+
             {isGenerating && !isPaused && (
               <p className="text-[9px] text-center text-slate-400 font-medium animate-pulse mt-3">
                 Tunggu proses generate selesai untuk mendownload...
