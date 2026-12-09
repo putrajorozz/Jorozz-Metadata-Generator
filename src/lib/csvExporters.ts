@@ -31,7 +31,7 @@ function triggerCsvDownload(csvContent: string, fileName: string) {
   triggerBlobDownload(blob, fileName);
 }
 
-export function buildFreepikCSVContent({
+export function buildMagnificCSVContent({
   images,
   exportExtension,
   isGenerativeAI = false,
@@ -79,8 +79,8 @@ export function buildFreepikCSVContent({
   const csvContent = [headers, ...rows].map(e => e.join(';')).join('\n');
   const fileName =
     imagesToExport.length === 1
-      ? `freepik_${imagesToExport[0].file.name.split('.')[0]}.csv`
-      : `freepik_bulk_${new Date().toISOString().split('T')[0]}.csv`;
+      ? `magnific_${imagesToExport[0].file.name.split('.')[0]}.csv`
+      : `magnific_bulk_${new Date().toISOString().split('T')[0]}.csv`;
 
   return { csvContent, fileName, count: imagesToExport.length };
 }
@@ -159,11 +159,11 @@ export function buildShutterstockCSVContent({
 }
 
 /**
- * Freepik / Magnific CSV Export
+ * Magnific CSV Export
  * Format: filename;title;tags;is_ai;ai_prompt;ai_model;people_count (semicolon-separated, without quotes)
  */
-export function exportFreepikCSV(options: CsvExportOptions): { count: number } {
-  const built = buildFreepikCSVContent(options);
+export function exportMagnificCSV(options: CsvExportOptions): { count: number } {
+  const built = buildMagnificCSVContent(options);
   if (!built) return { count: 0 };
   triggerCsvDownload(built.csvContent, built.fileName);
   return { count: built.count };
@@ -192,17 +192,17 @@ export function exportShutterstockCSV(options: CsvExportOptions): { count: numbe
 }
 
 /**
- * Bundle all 3 platform CSVs (Freepik, Adobe Stock, Shutterstock) into a single ZIP file
+ * Bundle all 3 platform CSVs (Magnific, Adobe Stock, Shutterstock) into a single ZIP file
  */
 export async function exportAllPlatformsCsvZip(options: CsvExportOptions): Promise<{ count: number }> {
-  const freepik = buildFreepikCSVContent(options);
+  const magnific = buildMagnificCSVContent(options);
   const adobe = buildAdobeStockCSVContent(options);
   const shutterstock = buildShutterstockCSVContent(options);
 
-  if (!freepik || !adobe || !shutterstock) return { count: 0 };
+  if (!magnific || !adobe || !shutterstock) return { count: 0 };
 
   const zip = new JSZip();
-  zip.file(freepik.fileName, freepik.csvContent);
+  zip.file(magnific.fileName, magnific.csvContent);
   zip.file(adobe.fileName, adobe.csvContent);
   zip.file(shutterstock.fileName, shutterstock.csvContent);
 

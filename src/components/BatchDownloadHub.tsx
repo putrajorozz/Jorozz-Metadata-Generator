@@ -25,8 +25,8 @@ interface BatchDownloadHubProps {
   downloadShutterstockCSV: (images?: ImageData[]) => void;
   downloadAllCsvZip: (images?: ImageData[]) => void;
   downloadWithMetadata: (images?: ImageData[]) => void;
-  activePlatform: 'Freepik' | 'Adobe Stock' | 'Shutterstock' | 'Dreamstime' | null;
-  setActivePlatform: (platform: 'Freepik' | 'Adobe Stock' | 'Shutterstock' | 'Dreamstime' | null) => void;
+  activePlatform: 'Magnific' | 'Adobe Stock' | 'Shutterstock' | 'Dreamstime' | null;
+  setActivePlatform: (platform: 'Magnific' | 'Adobe Stock' | 'Shutterstock' | 'Dreamstime' | null) => void;
   viewMode: 'standard' | 'pngtree';
 }
 
@@ -90,7 +90,7 @@ export function BatchDownloadHub({
             <div className="relative">
             <div className="grid grid-cols-4 gap-2">
               {[
-                { id: 'Freepik', label: 'Freepik', action: downloadCSV, color: 'text-blue-600', bg: 'bg-blue-50', sublabel: 'CSV BATCH' },
+                { id: 'Magnific', label: 'Magnific', action: downloadCSV, color: 'text-blue-600', bg: 'bg-blue-50', sublabel: 'CSV BATCH' },
                 { id: 'Adobe Stock', label: 'Adobe Stock', action: downloadAdobeStockCSV, color: 'text-red-600', bg: 'bg-red-50', sublabel: 'CSV BATCH' },
                 { id: 'Shutterstock', label: 'Shutterstock', action: downloadShutterstockCSV, color: 'text-amber-600', bg: 'bg-amber-50', sublabel: 'CSV BATCH' },
                 { id: 'Dreamstime', label: 'Dreamstime', action: downloadWithMetadata, color: 'text-emerald-600', bg: 'bg-emerald-50', sublabel: 'IMG METADATA' }
@@ -176,7 +176,7 @@ export function BatchDownloadHub({
                               </div>
                             )}
 
-                            {p.label === 'Freepik' && (
+                            {p.label === 'Magnific' && (
                               <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 space-y-2">
                                 <div className="flex items-center justify-between">
                                   <div className="flex items-center gap-1.5">
@@ -237,7 +237,7 @@ export function BatchDownloadHub({
             </div>
             </div>
 
-            {/* 1-Click Bundle ZIP (Freepik + Adobe Stock + Shutterstock) */}
+            {/* 1-Click Bundle ZIP (Magnific + Adobe Stock + Shutterstock) */}
             <div className="mt-3 pt-3 border-t border-slate-200/70 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">

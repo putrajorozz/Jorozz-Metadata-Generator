@@ -52,7 +52,7 @@ export function buildMicrostockPrompt({
     ? `\n     * STRICTLY FORBIDDEN WORDS/PHRASES IN TITLE: NEVER use any of the following words or phrases in "title" (in any case): ${excludedList.map(w => `"${w}"`).join(', ')}. Rephrase naturally without them.`
     : '';
 
-  return `You are an elite Microstock SEO Metadata Specialist (Shutterstock, Adobe Stock, Freepik, PNGTree, Getty Images, VectorStock).
+  return `You are an elite Microstock SEO Metadata Specialist (Shutterstock, Adobe Stock, Magnific, PNGTree, Getty Images, VectorStock).
 Analyze this image with high precision to generate maximum commercial-value, highly searchable microstock metadata.
 
 ${presetInstruction}${customHintSection}
@@ -295,7 +295,7 @@ export function calculateSeoScore(metadata: any, isTransparent = false) {
   const hasCat = metadata.categories?.length > 0 && metadata.adobeCategory;
   if (descLen >= 15 && hasCat) {
     totalPoints += 20;
-    items.push({ label: 'Kategori & Deskripsi Lengkap', passed: true, tip: 'Siap ekspor ke Adobe Stock, Shutterstock, & Freepik.' });
+    items.push({ label: 'Kategori & Deskripsi Lengkap', passed: true, tip: 'Siap ekspor ke Adobe Stock, Shutterstock, & Magnific.' });
   } else {
     totalPoints += 10;
     items.push({ label: 'Kategori / Deskripsi Kurang', passed: false, tip: 'Lengkapi deskripsi & kategori agar peninjau stock menyetujui asset.' });

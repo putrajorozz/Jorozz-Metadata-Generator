@@ -52,7 +52,7 @@ import { FreepikDimensionCalculator } from './components/FreepikDimensionCalcula
 import { ApiKeyModal } from './components/ApiKeyModal';
 import { InfoModal } from './components/InfoModal';
 import { categorizeApiError, maskApiKey } from './lib/errorDiagnostics';
-import { exportFreepikCSV, exportAdobeStockCSV, exportShutterstockCSV, exportAllPlatformsCsvZip } from './lib/csvExporters';
+import { exportMagnificCSV, exportAdobeStockCSV, exportShutterstockCSV, exportAllPlatformsCsvZip } from './lib/csvExporters';
 import { useBatchGenerator } from './hooks/useBatchGenerator';
 
 // Import constants and types
@@ -60,7 +60,7 @@ import { MODELS, GROQ_MODELS } from './constants';
 import { ImageData, PngTreeMetadata, Toast, ErrorDiagnostic } from './types';
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<'generator' | 'shutterstock_extension' | 'freepik_calculator'>('generator');
+  const [currentPage, setCurrentPage] = useState<'generator' | 'shutterstock_extension' | 'magnific_calculator'>('generator');
   const [images, setImages] = useState<ImageData[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'standard' | 'pngtree'>('standard');
@@ -101,12 +101,12 @@ export default function App() {
   const [isGenerativeAI, setIsGenerativeAI] = useState(false);
   const [aiModel, setAiModel] = useState('Google Nano Banana');
   const [exportExtension, setExportExtension] = useState<'.eps' | '.jpg' | '.png' | '.svg'>('.eps');
-  const [exportPlatform, setExportPlatform] = useState<'Freepik' | 'Adobe' | 'Shutterstock' | null>(null);
+  const [exportPlatform, setExportPlatform] = useState<'Magnific' | 'Adobe' | 'Shutterstock' | null>(null);
   const [favoriteModelId, setFavoriteModelId] = useState<string | null>(() => localStorage.getItem('favorite_model_id') || null);
   const [exportScope, setExportScope] = useState<'all' | 'selected'>('all');
-  const [activePlatform, setActivePlatform] = useState<'Freepik' | 'Adobe Stock' | 'Shutterstock' | 'Dreamstime' | null>(null);
+  const [activePlatform, setActivePlatform] = useState<'Magnific' | 'Adobe Stock' | 'Shutterstock' | 'Dreamstime' | null>(null);
   const [activeDownloadMenu, setActiveDownloadMenu] = useState<{
-    type: 'freepik' | 'adobe' | 'shutterstock' | 'dreamstime';
+    type: 'magnific' | 'adobe' | 'shutterstock' | 'dreamstime';
     targetImages?: ImageData[];
   } | null>(null);
   const [autoProcess, setAutoProcess] = useState(true);
@@ -1763,14 +1763,14 @@ export default function App() {
   };
 
   const downloadCSV = (targetImages?: ImageData[]) => {
-    const { count } = exportFreepikCSV({
+    const { count } = exportMagnificCSV({
       images: targetImages || images,
       exportExtension,
       isGenerativeAI,
       aiModel
     });
     if (count > 0) {
-      addToast(count === 1 ? "CSV Freepik/Magnific Berhasil" : "CSV Bulk Freepik/Magnific Berhasil", "success");
+      addToast(count === 1 ? "CSV Magnific Berhasil" : "CSV Bulk Magnific Berhasil", "success");
     }
   };
 
@@ -1805,7 +1805,7 @@ export default function App() {
       if (count > 0) {
         addToast(
           count === 1
-            ? "Bundle ZIP (Freepik, Adobe Stock, Shutterstock) berhasil diunduh"
+            ? "Bundle ZIP (Magnific, Adobe Stock, Shutterstock) berhasil diunduh"
             : `Bundle ZIP 3 CSV (${count} aset) berhasil diunduh`,
           "success"
         );
@@ -2239,17 +2239,17 @@ export default function App() {
                 </button>
 
                 <button 
-                  onClick={() => setCurrentPage('freepik_calculator')}
+                  onClick={() => setCurrentPage('magnific_calculator')}
                   className={cn(
                     "flex-1 py-2 px-3 rounded-xl text-[11px] sm:text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 sm:gap-2 transition-all duration-300",
-                    currentPage === 'freepik_calculator' 
+                    currentPage === 'magnific_calculator' 
                       ? "bg-white text-indigo-600 shadow-md shadow-indigo-100/30 border border-slate-200/30" 
                       : "text-slate-500 hover:text-slate-800 hover:bg-slate-50/50"
                   )}
-                  id="tab-freepik-calculator"
+                  id="tab-magnific-calculator"
                 >
                   <Ruler className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                  <span className="truncate">Kalkulator Freepik</span>
+                  <span className="truncate">Kalkulator Magnific</span>
                 </button>
               </div>
             </div>

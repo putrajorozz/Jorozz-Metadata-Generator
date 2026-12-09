@@ -18,8 +18,6 @@ interface FreepikDimensionCalculatorProps {
   addToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
-type FixMode = 'pad' | 'upscale';
-
 interface ProcessedPreview {
   id: string;
   file: File;
@@ -30,14 +28,13 @@ interface ProcessedPreview {
   fixedH: number;
   scaleFactor: number;
   wasResized: boolean;
-  modeUsed: FixMode;
   previewUrl: string;
   fixedBlob: Blob | null;
   fixedSizeKB: number;
   status: 'processing' | 'ready' | 'error';
 }
 
-const MAX_FREEPIK_SIDE = 10000;
+const MAX_MAGNIFIC_SIDE = 10000;
 const TARGET_PRESETS = [
   { value: 2000, label: 'Min. 2000 px' },
   { value: 2500, label: 'Min. 2500 px' },
@@ -101,46 +98,6 @@ async function setJpegDpi(blob: Blob, dpi: number = 300): Promise<Blob> {
 }
 
 /**
- * Samples the 4 corners of an image to detect solid background color for seamless canvas padding.
- */
-function detectEdgeBackgroundColor(img: HTMLImageElement): string {
-  try {
-    const sampleCanvas = document.createElement('canvas');
-    sampleCanvas.width = img.naturalWidth;
-    sampleCanvas.height = img.naturalHeight;
-    const sCtx = sampleCanvas.getContext('2d');
-    if (!sCtx) return '#FFFFFF';
-    sCtx.fillStyle = '#FFFFFF';
-    sCtx.fillRect(0, 0, sampleCanvas.width, sampleCanvas.height);
-    sCtx.drawImage(img, 0, 0);
-
-    const w = sampleCanvas.width;
-    const h = sampleCanvas.height;
-    const corners = [
-      sCtx.getImageData(0, 0, 1, 1).data,
-      sCtx.getImageData(w - 1, 0, 1, 1).data,
-      sCtx.getImageData(0, h - 1, 1, 1).data,
-      sCtx.getImageData(w - 1, h - 1, 1, 1).data
-    ];
-
-    const r = Math.round((corners[0][0] + corners[1][0] + corners[2][0] + corners[3][0]) / 4);
-    const g = Math.round((corners[0][1] + corners[1][1] + corners[2][1] + corners[3][1]) / 4);
-    const b = Math.round((corners[0][2] + corners[1][2] + corners[2][2] + corners[3][2]) / 4);
-
-    // Check if corners are reasonably consistent (solid/near-solid background)
-    const maxDiff = Math.max(
-      ...corners.map(c => Math.abs(c[0] - r) + Math.abs(c[1] - g) + Math.abs(c[2] - b))
-    );
-    if (maxDiff <= 45) {
-      return `rgb(${r}, ${g}, ${b})`;
-    }
-  } catch {
-    // Fallback to white
-  }
-  return '#FFFFFF';
-}
-
-/**
  * Applies a subtle 3x3 Unsharp Mask sharpening filter to restore crisp edges after upscaling.
  */
 function applyMildSharpen(ctx: CanvasRenderingContext2D, width: number, height: number, strength = 0.28) {
@@ -188,14 +145,14 @@ function applyMildSharpen(ctx: CanvasRenderingContext2D, width: number, height: 
   ctx.putImageData(imgData, 0, 0);
 }
 
-function computeTargetDimensions(width: number, height: number, minSide: number, mode: FixMode) {
+function computeTargetDimensions(width: number, height: number, minSide: number) {
   const safeW = Math.max(1, Math.round(width));
   const safeH = Math.max(1, Math.round(height));
   const minDim = Math.min(safeW, safeH);
   const maxDim = Math.max(safeW, safeH);
 
-  if (maxDim > MAX_FREEPIK_SIDE && minDim >= minSide) {
-    const scale = MAX_FREEPIK_SIDE / maxDim;
+  if (maxDim > MAX_MAGNIFIC_SIDE && minDim >= minSide) {
+    const scale = MAX_MAGNIFIC_SIDE / maxDim;
     return {
       fixedW: Math.floor(safeW * scale),
       fixedH: Math.floor(safeH * scale),
@@ -207,15 +164,6 @@ function computeTargetDimensions(width: number, height: number, minSide: number,
     return { fixedW: safeW, fixedH: safeH, wasResized: false };
   }
 
-  if (mode === 'pad') {
-    // Expand canvas to at least minSide on both sides without upscaling original pixels
-    return {
-      fixedW: Math.max(safeW, minSide),
-      fixedH: Math.max(safeH, minSide),
-      wasResized: true
-    };
-  }
-
   const scale = minSide / minDim;
   const fixedW = safeW <= safeH ? minSide : Math.ceil(safeW * scale);
   const fixedH = safeH < safeW ? minSide : Math.ceil(safeH * scale);
@@ -224,8 +172,7 @@ function computeTargetDimensions(width: number, height: number, minSide: number,
 
 function processImageFile(
   file: File,
-  minSide: number,
-  mode: FixMode
+  minSide: number
 ): Promise<ProcessedPreview> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -234,7 +181,7 @@ function processImageFile(
     img.onload = () => {
       const originalW = img.naturalWidth;
       const originalH = img.naturalHeight;
-      const { fixedW, fixedH, wasResized } = computeTargetDimensions(originalW, originalH, minSide, mode);
+      const { fixedW, fixedH, wasResized } = computeTargetDimensions(originalW, originalH, minSide);
 
       const canvas = document.createElement('canvas');
       canvas.width = fixedW;
@@ -247,26 +194,16 @@ function processImageFile(
         return;
       }
 
-      if (mode === 'pad' && wasResized && Math.min(originalW, originalH) < minSide) {
-        // Auto-Padding Mode: zero pixel scaling (100% original sharpness)
-        const bgColor = detectEdgeBackgroundColor(img);
-        ctx.fillStyle = bgColor;
-        ctx.fillRect(0, 0, fixedW, fixedH);
-        const offsetX = Math.floor((fixedW - originalW) / 2);
-        const offsetY = Math.floor((fixedH - originalH) / 2);
-        ctx.drawImage(img, offsetX, offsetY, originalW, originalH);
-      } else {
-        // Upscale Mode (or already passing)
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, fixedW, fixedH);
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, fixedW, fixedH);
+      // Upscale Tajam Mode
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, fixedW, fixedH);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, fixedW, fixedH);
 
-        // Apply mild sharpening only when actually upscaled
-        if (wasResized && (fixedW > originalW || fixedH > originalH)) {
-          applyMildSharpen(ctx, fixedW, fixedH, 0.28);
-        }
+      // Apply mild sharpening when upscaled
+      if (wasResized && (fixedW > originalW || fixedH > originalH)) {
+        applyMildSharpen(ctx, fixedW, fixedH, 0.28);
       }
 
       // Create lightweight thumbnail (max 120px) for UI grid to keep RAM low on large batches
@@ -297,8 +234,7 @@ function processImageFile(
           const previewUrl = URL.createObjectURL(thumbBlob || finalBlob);
 
           const baseName = file.name.replace(/\.[^/.]+$/, '');
-          const scaleFactor =
-            mode === 'pad' ? 1 : Math.max(fixedW / originalW, fixedH / originalH);
+          const scaleFactor = Math.max(fixedW / originalW, fixedH / originalH);
 
           resolve({
             id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -310,7 +246,6 @@ function processImageFile(
             fixedH,
             scaleFactor,
             wasResized,
-            modeUsed: mode,
             previewUrl,
             fixedBlob: finalBlob,
             fixedSizeKB: Math.round(finalBlob.size / 1024),
@@ -333,7 +268,6 @@ function processImageFile(
 
 export function FreepikDimensionCalculator({ addToast }: FreepikDimensionCalculatorProps) {
   const [minTarget, setMinTarget] = useState<number>(2000);
-  const [fixMode, setFixMode] = useState<FixMode>('pad');
   const [items, setItems] = useState<ProcessedPreview[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isExportingZip, setIsExportingZip] = useState(false);
@@ -345,14 +279,14 @@ export function FreepikDimensionCalculator({ addToast }: FreepikDimensionCalcula
     };
   }, []);
 
-  const reprocessAll = async (nextTarget: number, nextMode: FixMode) => {
+  const reprocessAll = async (nextTarget: number) => {
     if (items.length === 0) return;
     setIsProcessing(true);
     const reprocessed: ProcessedPreview[] = [];
     for (const item of items) {
       URL.revokeObjectURL(item.previewUrl);
       try {
-        const res = await processImageFile(item.file, nextTarget, nextMode);
+        const res = await processImageFile(item.file, nextTarget);
         res.fileName = item.fileName; // preserve deduplicated name
         reprocessed.push(res);
       } catch {
@@ -393,7 +327,7 @@ export function FreepikDimensionCalculator({ addToast }: FreepikDimensionCalcula
       const processed: ProcessedPreview[] = [];
       for (const file of acceptedFiles) {
         try {
-          const result = await processImageFile(file, minTarget, fixMode);
+          const result = await processImageFile(file, minTarget);
           result.fileName = getUniqueFileName(result.fileName);
           processed.push(result);
         } catch (err: any) {
@@ -408,7 +342,7 @@ export function FreepikDimensionCalculator({ addToast }: FreepikDimensionCalcula
           renamedCount > 0 ? ` (${renamedCount} duplikat diberi akhiran _1, _2)` : '';
         addToast(
           resizedCount > 0
-            ? `${resizedCount} gambar otomatis diperbaiki (${fixMode === 'pad' ? 'Anti-Blur' : 'Upscale Tajam'})${renameNote}`
+            ? `${resizedCount} gambar otomatis diperbaiki (Upscale Tajam)${renameNote}`
             : `${processed.length} gambar sudah memenuhi syarat ≥ ${minTarget} px${renameNote}`,
           'success'
         );
@@ -416,26 +350,13 @@ export function FreepikDimensionCalculator({ addToast }: FreepikDimensionCalcula
 
       setIsProcessing(false);
     },
-    [items, minTarget, fixMode, addToast]
+    [items, minTarget, addToast]
   );
 
   const handleTargetChange = async (newTarget: number) => {
     setMinTarget(newTarget);
-    await reprocessAll(newTarget, fixMode);
+    await reprocessAll(newTarget);
     if (items.length > 0) addToast(`Semua gambar diperbarui ke minimal ${newTarget} px`, 'info');
-  };
-
-  const handleModeChange = async (newMode: FixMode) => {
-    setFixMode(newMode);
-    await reprocessAll(minTarget, newMode);
-    if (items.length > 0) {
-      addToast(
-        newMode === 'pad'
-          ? 'Mode: Auto-Padding (Anti-Blur)'
-          : 'Mode: Upscale Tajam',
-        'info'
-      );
-    }
   };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -476,7 +397,7 @@ export function FreepikDimensionCalculator({ addToast }: FreepikDimensionCalcula
       const url = URL.createObjectURL(content);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `freepik_preview_fixed_${minTarget}px.zip`;
+      link.download = `magnific_preview_fixed_${minTarget}px.zip`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -512,7 +433,7 @@ export function FreepikDimensionCalculator({ addToast }: FreepikDimensionCalcula
           </div>
           <div>
             <h2 className="text-base font-black text-slate-800">
-              Auto-Fix Preview Freepik / Magnific
+              Auto-Fix Preview Magnific
             </h2>
             <p className="text-xs text-slate-500">
               Upload JPG — otomatis minimal {minTarget} px &amp; 300 DPI, langsung siap download.
@@ -521,34 +442,9 @@ export function FreepikDimensionCalculator({ addToast }: FreepikDimensionCalcula
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-            <button
-              type="button"
-              onClick={() => handleModeChange('pad')}
-              disabled={isProcessing}
-              className={cn(
-                'px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all',
-                fixMode === 'pad'
-                  ? 'bg-white text-indigo-600 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
-              )}
-            >
-              Auto-Padding (Anti-Blur)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleModeChange('upscale')}
-              disabled={isProcessing}
-              className={cn(
-                'px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all',
-                fixMode === 'upscale'
-                  ? 'bg-white text-indigo-600 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
-              )}
-            >
-              Upscale Tajam
-            </button>
-          </div>
+          <span className="px-2.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-[11px] font-bold text-indigo-600">
+            Upscale Tajam
+          </span>
 
           <select
             value={minTarget}
@@ -593,9 +489,7 @@ export function FreepikDimensionCalculator({ addToast }: FreepikDimensionCalcula
                 : 'Upload / Drag & Drop JPG'}
           </p>
           <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">
-            {fixMode === 'pad'
-              ? 'Mode Anti-Blur aktif: menambahkan margin background otomatis tanpa merusak ketajaman piksel asli.'
-              : 'Mode Upscale + Sharpen aktif: memperbesar proporsional dengan filter penajaman tepi.'}
+            Mode Upscale Tajam aktif: memperbesar proporsional dengan filter penajaman tepi.
           </p>
         </div>
 
@@ -685,7 +579,7 @@ export function FreepikDimensionCalculator({ addToast }: FreepikDimensionCalcula
                     </div>
                     {item.scaleFactor > 2 && (
                       <p className="text-[10px] text-amber-700 mt-1 leading-tight">
-                        Pembesaran &gt; 200% — disarankan pakai mode Auto-Padding atau export ulang dari vektor asli.
+                        Pembesaran &gt; 200% — disarankan export ulang langsung dari file vektor/EPS asli agar tetap tajam.
                       </p>
                     )}
                   </div>

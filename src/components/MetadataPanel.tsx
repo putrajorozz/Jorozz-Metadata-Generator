@@ -71,8 +71,8 @@ interface MetadataPanelProps {
   isGenerating: boolean;
   selectedModel: string;
   regenerateSingleMetadata: (id: string) => void;
-  activeDownloadMenu: { type: 'freepik' | 'adobe' | 'shutterstock' | 'dreamstime'; targetImages?: ImageData[] } | null;
-  setActiveDownloadMenu: (menu: { type: 'freepik' | 'adobe' | 'shutterstock' | 'dreamstime'; targetImages?: ImageData[] } | null) => void;
+  activeDownloadMenu: { type: 'magnific' | 'adobe' | 'shutterstock' | 'dreamstime'; targetImages?: ImageData[] } | null;
+  setActiveDownloadMenu: (menu: { type: 'magnific' | 'adobe' | 'shutterstock' | 'dreamstime'; targetImages?: ImageData[] } | null) => void;
   exportExtension: string;
   setExportExtension: (ext: any) => void;
   isGenerativeAI: boolean;
@@ -169,7 +169,7 @@ export function MetadataPanel({
     }
     if (titleLen > 100) {
       titleWarnings.push({
-        platform: 'Freepik / Magnific',
+        platform: 'Magnific',
         message: `Melebihi batas 100 karakter (${titleLen}/100). Akan terpotong otomatis saat ekspor.`,
         severity: 'warning'
       });
@@ -187,14 +187,14 @@ export function MetadataPanel({
     const keywordWarnings: { platform: string; message: string; severity: 'warning' | 'error' }[] = [];
     if (kwCount > 50) {
       keywordWarnings.push({
-        platform: 'Adobe Stock / Shutterstock / Freepik',
+        platform: 'Adobe Stock / Shutterstock / Magnific',
         message: `Melebihi batas maksimal 50 kata kunci (${kwCount}/50).`,
         severity: 'error'
       });
     } else if (isGenerativeAI && kwCount > 49) {
       keywordWarnings.push({
-        platform: 'Freepik AI',
-        message: `Mode AI Generated Freepik maksimal 49 kata kunci (${kwCount}/49). Akan terpotong saat ekspor.`,
+        platform: 'Magnific AI',
+        message: `Mode AI Generated Magnific maksimal 49 kata kunci (${kwCount}/49). Akan terpotong saat ekspor.`,
         severity: 'warning'
       });
     }
@@ -319,7 +319,7 @@ export function MetadataPanel({
               <div className="space-y-3 relative">
                 <div className="flex flex-wrap gap-2">
                   {[
-                    { id: 'freepik', label: 'Freepik', icon: <Download className="w-3.5 h-3.5 text-blue-500" /> },
+                    { id: 'magnific', label: 'Magnific', icon: <Download className="w-3.5 h-3.5 text-blue-500" /> },
                     { id: 'adobe', label: 'Adobe Stock', icon: <Download className="w-3.5 h-3.5 text-red-500" /> },
                     { id: 'shutterstock', label: 'Shutterstock', icon: <Download className="w-3.5 h-3.5 text-amber-500" /> },
                     { id: 'dreamstime', label: 'Dreamstime', icon: <Sparkles className="w-3.5 h-3.5 text-emerald-500" /> }
@@ -364,7 +364,7 @@ export function MetadataPanel({
                               </div>
 
                               <div className="space-y-3">
-                                {p.id === 'freepik' && (
+                                {p.id === 'magnific' && (
                                   <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 space-y-2">
                                     <div className="flex items-center justify-between">
                                       <div className="flex items-center gap-1.5">
@@ -430,7 +430,7 @@ export function MetadataPanel({
                                     e.stopPropagation();
                                     if (p.id === 'adobe') downloadAdobeStockCSV([selectedImage]);
                                     else if (p.id === 'shutterstock') downloadShutterstockCSV([selectedImage]);
-                                    else if (p.id === 'freepik') downloadCSV([selectedImage]);
+                                    else if (p.id === 'magnific') downloadCSV([selectedImage]);
                                     else if (p.id === 'dreamstime') downloadWithMetadata([selectedImage]);
                                     setActiveDownloadMenu(null);
                                   }}
@@ -454,7 +454,7 @@ export function MetadataPanel({
                         downloadAllCsvZip([selectedImage]);
                       }}
                       className="px-3 py-2 bg-indigo-600 text-white rounded-xl text-[11px] font-bold shadow-xs hover:bg-indigo-500 flex items-center gap-1.5 transition-all active:scale-95"
-                      title="Download 3 CSV sekaligus (Freepik, Adobe Stock, Shutterstock) dalam 1 ZIP"
+                      title="Download 3 CSV sekaligus (Magnific, Adobe Stock, Shutterstock) dalam 1 ZIP"
                     >
                       <Archive className="w-3.5 h-3.5" />
                       Semua CSV (.ZIP)

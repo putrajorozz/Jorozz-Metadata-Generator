@@ -134,7 +134,7 @@ export function InfoModal({ isOpen, onClose }: InfoModalProps) {
                   <div>
                     <h3 className="text-sm font-bold text-slate-800 mb-1">Export CSV Multi-Platform</h3>
                     <p className="text-xs text-slate-600 leading-relaxed">
-                      Unduh metadata dalam format CSV yang sudah disesuaikan dengan standar Freepik/Magnific, Adobe Stock, dan Shutterstock. Anda bisa memilih ekstensi file (.eps, .jpg, .png, .svg) dan memilih untuk mengunduh semua gambar atau hanya gambar yang dipilih.
+                      Unduh metadata dalam format CSV yang sudah disesuaikan dengan standar Magnific, Adobe Stock, dan Shutterstock. Anda bisa memilih ekstensi file (.eps, .jpg, .png, .svg) dan memilih untuk mengunduh semua gambar atau hanya gambar yang dipilih.
                     </p>
                   </div>
                 </div>
