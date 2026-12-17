@@ -109,7 +109,20 @@ export default function App() {
     type: 'magnific' | 'adobe' | 'shutterstock' | 'dreamstime';
     targetImages?: ImageData[];
   } | null>(null);
-  const [autoProcess, setAutoProcess] = useState(true);
+  const [autoProcess, setAutoProcess] = useState<boolean>(() => {
+    const saved = localStorage.getItem('auto_process_on_upload');
+    return saved !== null ? saved === 'true' : true;
+  });
+  const [uploadTriggerCount, setUploadTriggerCount] = useState(0);
+  const autoPlayQueuedRef = useRef(false);
+
+  useEffect(() => {
+    localStorage.setItem('auto_process_on_upload', String(autoProcess));
+  }, [autoProcess]);
+
+  const toggleAutoProcess = () => {
+    setAutoProcess(prev => !prev);
+  };
   const [showDownloadDropdown, setShowDownloadDropdown] = useState(false);
   const [showSingleDownloadDropdown, setShowSingleDownloadDropdown] = useState(false);
   const [showModelDropdown, setShowModelDropdown] = useState(false);
@@ -323,6 +336,7 @@ export default function App() {
 
   const stopGeneration = () => {
     if (!isGenerating) return;
+    autoPlayQueuedRef.current = false;
     isCancelledRef.current = true;
     isPausedRef.current = false;
     setIsPaused(false);
@@ -549,6 +563,10 @@ export default function App() {
       if (newImages.length > 0) {
         setImages(prev => [...prev, ...newImages]);
         setSelectedId(newImages[0].id);
+        if (autoProcess && currentPage === 'generator') {
+          autoPlayQueuedRef.current = true;
+          setUploadTriggerCount(c => c + 1);
+        }
       }
     } catch (err) {
       console.error("Error creating previews", err);
@@ -556,7 +574,34 @@ export default function App() {
     } finally {
       setIsUploading(false);
     }
-  }, [images]);
+  }, [images, autoProcess, currentPage]);
+
+  useEffect(() => {
+    if (!autoPlayQueuedRef.current) return;
+    if (!autoProcess || currentPage !== 'generator' || isGenerating) return;
+
+    const hasPending = images.some(img => img.status === 'pending');
+    if (!hasPending) {
+      autoPlayQueuedRef.current = false;
+      return;
+    }
+
+    autoPlayQueuedRef.current = false;
+
+    const hasKeys = aiEngine === 'gemini' ? apiKeys.length > 0 : groqKeys.length > 0;
+    if (!hasKeys) {
+      addToast(
+        aiEngine === 'gemini'
+          ? "Silakan masukkan API Key terlebih dahulu agar Autoplay berjalan"
+          : "Silakan masukkan Groq API Key terlebih dahulu agar Autoplay berjalan",
+        "info"
+      );
+      setShowKeyModal(true);
+      return;
+    }
+
+    generateMetadata();
+  }, [uploadTriggerCount, isGenerating]);
 
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
     onDrop,
@@ -2305,6 +2350,8 @@ export default function App() {
                     toggleAutoRotateGroqModel={toggleAutoRotateGroqModel}
                     autoRetryFailed={autoRetryFailed}
                     toggleAutoRetryFailed={toggleAutoRetryFailed}
+                    autoProcess={autoProcess}
+                    toggleAutoProcess={toggleAutoProcess}
                     onManualAutoRetry={handleManualAutoRetry}
                     activeModelDisplay={activeModelDisplay}
                     activeKeyDisplay={activeKeyDisplay}

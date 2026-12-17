@@ -69,6 +69,8 @@ interface AssetGridProps {
   toggleAutoRotateGroqModel: () => void;
   autoRetryFailed?: boolean;
   toggleAutoRetryFailed?: () => void;
+  autoProcess?: boolean;
+  toggleAutoProcess?: () => void;
   onManualAutoRetry?: () => void;
   activeModelDisplay?: string;
   activeKeyDisplay?: string;
@@ -121,6 +123,8 @@ export function AssetGrid({
   toggleAutoRotateGroqModel,
   autoRetryFailed = true,
   toggleAutoRetryFailed,
+  autoProcess = true,
+  toggleAutoProcess,
   onManualAutoRetry,
   activeModelDisplay,
   activeKeyDisplay,
@@ -165,7 +169,11 @@ export function AssetGrid({
           <Upload className="w-5 h-5 text-indigo-500" />
         </div>
         <h4 className="text-sm font-bold text-slate-800">Tambahkan Gambar</h4>
-        <p className="text-[10px] text-slate-500 mt-0.5">Seret atau klik untuk upload</p>
+        <p className="text-[10px] text-slate-500 mt-0.5">
+          {autoProcess
+            ? 'Seret atau klik untuk upload • Autoplay generate aktif'
+            : 'Seret atau klik untuk upload'}
+        </p>
       </div>
 
 
@@ -651,6 +659,36 @@ export function AssetGrid({
                       {autoRetryFailed ? 'ON' : 'OFF'}
                     </button>
                   </div>
+                </div>
+              )}
+
+              {/* Autoplay After Upload Toggle */}
+              {toggleAutoProcess && (
+                <div className="flex items-center justify-between p-2 rounded-xl bg-emerald-50/70 border border-emerald-200/80 relative overflow-visible mt-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold text-emerald-900 flex items-center gap-1">
+                      <Play className="w-3 h-3 text-emerald-600 fill-current" /> Autoplay Upload
+                    </span>
+                    <div className="relative group inline-block">
+                      <Info className="w-3.5 h-3.5 text-emerald-500 hover:text-emerald-700 transition-colors cursor-pointer" />
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-56 hidden group-hover:block bg-slate-900 text-white text-[9px] font-normal p-2 rounded-lg leading-normal shadow-md z-50 pointer-events-none">
+                        Langsung menjalankan proses generate metadata secara otomatis tepat setelah gambar selesai diupload.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggleAutoProcess}
+                    className={cn(
+                      "px-2.5 py-1 rounded-lg text-[9px] font-extrabold uppercase transition-all tracking-wider flex items-center gap-1",
+                      autoProcess
+                        ? "bg-emerald-600 text-white shadow-sm"
+                        : "bg-slate-200 text-slate-500 hover:bg-slate-300"
+                    )}
+                  >
+                    <span className={cn("w-1.5 h-1.5 rounded-full", autoProcess ? "bg-emerald-300 animate-pulse" : "bg-slate-400")} />
+                    {autoProcess ? 'ON' : 'OFF'}
+                  </button>
                 </div>
               )}
             </div>
