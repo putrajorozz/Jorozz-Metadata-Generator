@@ -92,9 +92,10 @@ export function buildAdobeStockCSVContent({
   const imagesToExport = images.filter(img => img.status === 'completed' && img.metadata);
   if (imagesToExport.length === 0) return null;
 
+  const safeExt = exportExtension === '.psd' ? '.jpg' : exportExtension;
   const headers = ['Filename', 'Title', 'Keywords'];
   const rows = imagesToExport.map(img => {
-    const fileNameWithExt = img.file.name.replace(/\.[^/.]+$/, '') + exportExtension;
+    const fileNameWithExt = img.file.name.replace(/\.[^/.]+$/, '') + safeExt;
     return [
       fileNameWithExt,
       `"${img.metadata!.title.replace(/"/g, '""')}"`,
@@ -128,9 +129,10 @@ export function buildShutterstockCSVContent({
     'Illustration'
   ];
 
+  const safeExt = exportExtension === '.psd' ? '.jpg' : exportExtension;
   const rows = imagesToExport.map(img => {
-    const fileNameWithExt = img.file.name.replace(/\.[^/.]+$/, '') + exportExtension;
-    const isIllustration = exportExtension === '.eps' ? 'Yes' : 'No';
+    const fileNameWithExt = img.file.name.replace(/\.[^/.]+$/, '') + safeExt;
+    const isIllustration = safeExt === '.eps' ? 'Yes' : 'No';
     const rawDescription = img.metadata!.title || img.metadata!.description;
     const description = cleanShutterstockText(rawDescription);
     const cleanKeywords = img.metadata!.keywords

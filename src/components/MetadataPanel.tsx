@@ -332,6 +332,9 @@ export function MetadataPanel({
                             if (p.id === 'dreamstime') {
                               downloadWithMetadata([selectedImage]);
                             } else {
+                              if (p.id !== 'magnific' && exportExtension === '.psd') {
+                                setExportExtension(formatRecommendation);
+                              }
                               if (isActive) setActiveDownloadMenu(null);
                               else setActiveDownloadMenu({ type: p.id as any, targetImages: [selectedImage] });
                             }
@@ -400,8 +403,11 @@ export function MetadataPanel({
                                 {activeDownloadMenu?.type !== 'dreamstime' && (
                                   <div className="space-y-1.5">
                                     <span className="text-[8px] font-bold text-slate-400 uppercase tracking-tight px-1">Format:</span>
-                                    <div className="grid grid-cols-4 gap-1.5">
-                                      {(['.eps', '.jpg', '.png', '.svg'] as const).map((ext) => {
+                                    <div className={cn("grid gap-1", activeDownloadMenu?.type === 'magnific' ? "grid-cols-5" : "grid-cols-4 gap-1.5")}>
+                                      {(activeDownloadMenu?.type === 'magnific'
+                                        ? (['.eps', '.jpg', '.png', '.svg', '.psd'] as const)
+                                        : (['.eps', '.jpg', '.png', '.svg'] as const)
+                                      ).map((ext) => {
                                         const isRecommended = formatRecommendation === ext;
                                         return (
                                           <button

@@ -100,7 +100,7 @@ export default function App() {
   const [titleLength, setTitleLength] = useState(100);
   const [isGenerativeAI, setIsGenerativeAI] = useState(false);
   const [aiModel, setAiModel] = useState('Google Nano Banana');
-  const [exportExtension, setExportExtension] = useState<'.eps' | '.jpg' | '.png' | '.svg'>('.eps');
+  const [exportExtension, setExportExtension] = useState<'.eps' | '.jpg' | '.png' | '.svg' | '.psd'>('.eps');
   const [exportPlatform, setExportPlatform] = useState<'Magnific' | 'Adobe' | 'Shutterstock' | null>(null);
   const [favoriteModelId, setFavoriteModelId] = useState<string | null>(() => localStorage.getItem('favorite_model_id') || null);
   const [exportScope, setExportScope] = useState<'all' | 'selected'>('all');

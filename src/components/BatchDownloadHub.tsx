@@ -103,6 +103,9 @@ export function BatchDownloadHub({
                         if (p.id === 'Dreamstime') {
                           downloadWithMetadata();
                         } else {
+                          if (p.id !== 'Magnific' && exportExtension === '.psd') {
+                            setExportExtension(formatRecommendation);
+                          }
                           if (isActive) setActivePlatform(null);
                           else setActivePlatform(p.label as any);
                         }
@@ -151,8 +154,11 @@ export function BatchDownloadHub({
                             {p.id !== 'Dreamstime' && (
                               <div className="space-y-1.5">
                                 <span className="text-[8px] font-bold text-slate-400 uppercase tracking-tight px-1">Format:</span>
-                                <div className="grid grid-cols-4 gap-1.5">
-                                  {(['.eps', '.jpg', '.png', '.svg'] as const).map((ext) => {
+                                <div className={cn("grid gap-1", p.label === 'Magnific' ? "grid-cols-5" : "grid-cols-4 gap-1.5")}>
+                                  {(p.label === 'Magnific'
+                                    ? (['.eps', '.jpg', '.png', '.svg', '.psd'] as const)
+                                    : (['.eps', '.jpg', '.png', '.svg'] as const)
+                                  ).map((ext) => {
                                     const isRecommended = formatRecommendation === ext;
                                     return (
                                       <button
